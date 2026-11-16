@@ -1,0 +1,8 @@
+smbus2
+numpy
+flask
+flask-sock
+pillow
+qrcode
+python-escpos
+requests
