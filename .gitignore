@@ -222,3 +222,4 @@ __marimo__/
 # 온기
 .venv/
 data/*.db
+data/receipts/
