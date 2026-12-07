@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#FBF7F6">
+<title>온기 · 응원 벽</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<main class="wrap wide">
+  <div class="top">
+    <div class="brand">온기<span>응원 벽</span></div>
+    <a class="meta" href="/me" style="text-decoration:none">내 보관함 →</a>
+  </div>
+  <div class="hero">
+    <h1>우리 학교에 쌓인 응원 <b id="total">0</b>개</h1>
+    <p>누군가 받은 위로가, 다음 사람의 위로가 됐어요.</p>
+  </div>
+
+  <div class="filters">
+    <div class="chips" id="chips" style="margin:0">
+      <button class="chip on" data-mood="">전체</button>
+      {% for m in moods %}<button class="chip" data-mood="{{ m }}">{{ m }}</button>{% endfor %}
+    </div>
+    <div class="sort">
+      <button class="on" data-sort="new">최신순</button>
+      <button data-sort="thanks">고마워요순</button>
+    </div>
+  </div>
+
+  <div class="wall" id="wall"><p class="empty">불러오는 중…</p></div>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+let mood = "", sort = "new";
+function el(tag, cls, text){ const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+
+async function load(){
+  const d = await (await fetch(`/api/messages?mood=${encodeURIComponent(mood)}&sort=${sort}`)).json();
+  if (!mood) $("total").textContent = d.total;
+  const w = $("wall"); w.innerHTML = "";
+  if (!d.messages.length){ w.appendChild(el("p", "empty", "아직 이 기분의 응원이 없어요.")); return; }
+  d.messages.forEach(m => {
+    const c = el("div", "note fade");
+    if (m.mood) c.appendChild(el("span", "tag", m.mood));
+    c.appendChild(el("p", null, m.body));
+    const f = el("div", "foot");
+    f.appendChild(el("span", null, m.author + " · " + m.date));
+    const h = el("span", "hearts"); h.textContent = "♥ " + m.thanks;
+    f.appendChild(h); c.appendChild(f); w.appendChild(c);
+  });
+}
+$("chips").onclick = e => {
+  const c = e.target.closest(".chip"); if (!c) return;
+  mood = c.dataset.mood;
+  document.querySelectorAll("#chips .chip").forEach(x => x.classList.toggle("on", x === c));
+  load();
+};
+document.querySelectorAll(".sort button").forEach(b => b.onclick = () => {
+  sort = b.dataset.sort;
+  document.querySelectorAll(".sort button").forEach(x => x.classList.toggle("on", x === b));
+  load();
+});
+load();
+</script>
+</body>
+</html>

@@ -1,0 +1,23 @@
+<!-- 스플래시: QR로 처음 들어왔을 때 잠깐 보이는 화면 (같은 탭에서는 한 번만) -->
+<div class="splash" id="splash" aria-hidden="true">
+  <div class="splash-center">
+    <div class="splash-heart">
+      <span class="ring"></span><span class="ring r2"></span>
+      <svg viewBox="0 0 24 24"><path d="M12 21s-7.5-4.6-9.6-9.2C.9 8.4 3 4.5 6.7 4.5c2.1 0 3.6 1.1 4.3 2.5h2c.7-1.4 2.2-2.5 4.3-2.5 3.7 0 5.8 3.9 4.3 7.3C19.5 16.4 12 21 12 21z"/></svg>
+    </div>
+    <div class="splash-name">온기</div>
+    <div class="splash-sub">ONGI · 위로 자판기</div>
+  </div>
+  <div class="splash-foot">
+    <p>재는 건 손끝으로, 받는 건 마음으로</p>
+  </div>
+</div>
+<script>
+(function(){
+  const s = document.getElementById("splash");
+  let seen = false;
+  try { seen = sessionStorage.getItem("ongi_splash") === "1"; sessionStorage.setItem("ongi_splash", "1"); } catch(e){}
+  if (seen) { s.remove(); return; }
+  setTimeout(() => { s.classList.add("out"); setTimeout(() => s.remove(), 500); }, 1600);
+})();
+</script>

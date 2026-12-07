@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#FBF7F6">
+<title>온기 · 내 보관함</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<main class="wrap">
+  <div class="top"><div class="brand">온기<span>내 보관함</span></div><a class="meta" href="/wall" style="text-decoration:none">응원 벽 →</a></div>
+
+  <div class="stats2">
+    <div class="stat"><span>받은 응원</span><b id="nRecv">0</b></div>
+    <div class="stat"><span>받은 고마워요</span><b id="nThanks">0</b></div>
+  </div>
+
+  <div class="tabs">
+    <button class="tab on" data-tab="recv">받은 응원</button>
+    <button class="tab" data-tab="sent">보낸 응원</button>
+  </div>
+
+  <div class="list" id="recv"><p class="empty">불러오는 중…</p></div>
+  <div class="list hide" id="sent"></div>
+</main>
+<script>
+// 링크(/me?k=코드)로 들어오면 그 코드 사용 + 이 폰에도 저장
+let code = new URLSearchParams(location.search).get("k");
+try {
+  if (code) localStorage.setItem("ongi_author", code);
+  else code = localStorage.getItem("ongi_author");
+} catch(e){}
+
+const $ = id => document.getElementById(id);
+document.querySelectorAll(".tab").forEach(t => t.onclick = () => {
+  document.querySelectorAll(".tab").forEach(x => x.classList.toggle("on", x === t));
+  $("recv").classList.toggle("hide", t.dataset.tab !== "recv");
+  $("sent").classList.toggle("hide", t.dataset.tab !== "sent");
+});
+
+function el(tag, cls, text){ const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+
+function render(d){
+  $("nRecv").textContent = d.received.length;
+  $("nThanks").textContent = d.total_thanks;
+
+  const recv = $("recv"); recv.innerHTML = "";
+  if (!d.received.length) recv.appendChild(el("p", "empty", "아직 받은 응원이 없어요.\n자판기에서 스티커를 뽑고 QR을 찍어보세요."));
+  d.received.forEach(r => {
+    const a = el("a", "item recv fade"); a.href = "/t/" + r.token;
+    a.appendChild(el("div", "q", "“"));
+    a.appendChild(el("p", null, r.body));
+    const nums = el("div", "nums");
+    nums.appendChild(el("span", null, "No." + String(r.no).padStart(3, "0") + " · " + r.date + " · " + r.author));
+    nums.appendChild(el("span", r.thanked ? "badge" : "badge off", r.thanked ? "♥ 고마워요 보냄" : "고마워요 보내기 →"));
+    a.appendChild(nums); recv.appendChild(a);
+  });
+
+  const sent = $("sent"); sent.innerHTML = "";
+  if (!d.sent.length) sent.appendChild(el("p", "empty", "아직 보낸 응원이 없어요.\n받은 스티커의 QR에서 다음 사람에게 응원을 남겨보세요."));
+  d.sent.forEach(m => {
+    const it = el("div", "item fade");
+    it.appendChild(el("p", null, m.body));
+    const nums = el("div", "nums");
+    const a = el("span"); a.append("스티커로 ", el("b", null, m.printed), "번 출력");
+    const b = el("span"); b.append("고마워요 ", el("b", null, m.thanks), "개");
+    nums.append(a, b); it.appendChild(nums); sent.appendChild(it);
+  });
+}
+
+if (!code) {
+  render({received: [], sent: [], total_thanks: 0});
+} else {
+  fetch("/api/my/" + encodeURIComponent(code)).then(r => r.json()).then(d => {
+    if (d.ok) render(d); else $("recv").innerHTML = '<p class="empty">링크가 올바르지 않아요.</p>';
+  });
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#FBF7F6">
+<title>온기 · 위로 스티커</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+{% include '_splash.html' %}
+<main class="wrap">
+  <div class="top">
+    <div class="brand">온기<span>위로 자판기</span></div>
+    <div class="meta" id="meta"></div>
+  </div>
+
+  <!-- 받은 응원 -->
+  <section class="card" id="card">
+    <div class="quote-mark">“</div>
+    <p class="msg" id="msg">불러오는 중…</p>
+    <p class="from" id="from"></p>
+  </section>
+
+  <!-- 1. 고마워요 -->
+  <section id="step-thanks" class="hide fade">
+    <button class="btn btn-main" id="thanksBtn">고마워요 보내기</button>
+    <p class="hint" style="margin-top:10px">누가 썼는지는 서로 몰라요. 마음만 전해져요.</p>
+  </section>
+
+  <!-- 2. 릴레이 응원 쓰기 -->
+  <section id="step-write" class="hide fade">
+    <div class="done">
+      <div class="heart"><svg viewBox="0 0 24 24"><path d="M12 21s-7.5-4.6-9.6-9.2C.9 8.4 3 4.5 6.7 4.5c2.1 0 3.6 1.1 4.3 2.5h2c.7-1.4 2.2-2.5 4.3-2.5 3.7 0 5.8 3.9 4.3 7.3C19.5 16.4 12 21 12 21z"/></svg></div>
+      <h2>고마움이 전해졌어요</h2>
+      <p>이번엔 당신 차례예요.<br>다음 사람이 받을 응원을 남겨주세요.</p>
+    </div>
+    <div class="card" style="padding:22px 20px">
+      <div class="label">다음 사람에게 한마디<small>당신의 응원이 다음 스티커로 출력돼요</small></div>
+      <textarea id="body" maxlength="{{ max_len }}" placeholder="예) 오늘 하루도 버텨줘서 고마워"></textarea>
+      <div class="count"><span id="len">0</span> / {{ max_len }}</div>
+      <div class="label" style="margin:14px 0 0">어떤 친구에게 닿으면 좋을까요? <small>선택 안 하면 모두에게</small></div>
+      <div class="chips" id="chips">
+        {% for m in moods %}<button type="button" class="chip" data-mood="{{ m }}">{{ m }}</button>{% endfor %}
+      </div>
+      <p class="error" id="err"></p>
+      <button class="btn btn-main" id="writeBtn" disabled>응원 남기기</button>
+    </div>
+    <button class="btn btn-ghost" id="skipBtn">다음에 쓸게요</button>
+  </section>
+
+  <!-- 3. 끝 -->
+  <section id="step-done" class="hide fade">
+    <div class="done">
+      <div class="heart"><svg viewBox="0 0 24 24"><path d="M12 21s-7.5-4.6-9.6-9.2C.9 8.4 3 4.5 6.7 4.5c2.1 0 3.6 1.1 4.3 2.5h2c.7-1.4 2.2-2.5 4.3-2.5 3.7 0 5.8 3.9 4.3 7.3C19.5 16.4 12 21 12 21z"/></svg></div>
+      <h2 id="doneTitle">온기가 이어졌어요</h2>
+      <p id="doneSub">당신의 응원이 다음 사람의 스티커가 돼요.</p>
+    </div>
+    <div class="stat" style="margin-top:8px"><span>지금까지 오간 고마워요</span><b id="total">0</b></div>
+    <a href="/wall" class="btn btn-ghost" style="display:block;text-align:center;text-decoration:none;margin-top:4px">모두의 응원 보러 가기 →</a>
+    <div class="linkbox hide" id="linkBox">
+      <div class="label">내 온기 보관함 링크<small>받은 응원과 내가 보낸 응원을 언제든, 어느 폰에서든 볼 수 있어요. 나만 알고 있으면 익명이 지켜져요.</small></div>
+      <div class="linkrow">
+        <input id="myUrl" readonly>
+        <button type="button" class="copy" id="copyBtn">복사</button>
+      </div>
+      <a id="meLink" class="btn btn-ghost" style="display:block;text-align:center;text-decoration:none;margin-top:4px">내 보관함 열기 →</a>
+    </div>
+  </section>
+</main>
+
+<script>
+const TOKEN = "{{ token }}";
+const $ = id => document.getElementById(id);
+const store = {
+  get(k){ try { return localStorage.getItem(k) } catch(e){ return null } },
+  set(k,v){ try { localStorage.setItem(k,v) } catch(e){} }
+};
+let mood = null, total = 0;
+// 이 폰의 익명 코드 (처음 QR 찍을 때 만들어짐, 이름·아이디 없음)
+function myCode(){
+  let c = store.get("ongi_author");
+  if (!c) {
+    const a = new Uint8Array(9); crypto.getRandomValues(a);
+    c = btoa(String.fromCharCode(...a)).replace(/\+/g,"-").replace(/\//g,"_");
+    store.set("ongi_author", c);
+  }
+  return c;
+}
+const ME = myCode();
+
+function show(step){
+  ["step-thanks","step-write","step-done"].forEach(s => $(s).classList.toggle("hide", s !== step));
+  if (step === "step-done") {
+    $("total").textContent = total;
+    {
+      const url = location.origin + "/me?k=" + ME;
+      $("myUrl").value = url; $("meLink").href = url;
+      $("linkBox").classList.remove("hide");
+    }
+  }
+}
+async function api(path, data){
+  const r = await fetch(path, data ? {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify(data)} : {});
+  return r.json();
+}
+
+async function load(){
+  const d = await api("/api/prints/" + TOKEN + "?me=" + encodeURIComponent(ME));
+  if (!d.ok){ $("msg").textContent = "스티커를 찾을 수 없어요"; $("from").textContent = "QR을 다시 찍어주세요"; return; }
+  $("msg").textContent = d.body;
+  $("from").textContent = "— " + d.author;
+  $("meta").textContent = "No." + String(d.no).padStart(3,"0") + " · " + d.date;
+  total = d.total_thanks;
+  if (d.relayed){ $("doneTitle").textContent = "이미 온기를 이어줬어요"; show("step-done"); }
+  else if (d.thanked) show("step-write");
+  else show("step-thanks");
+}
+
+$("thanksBtn").onclick = async () => {
+  $("thanksBtn").disabled = true;
+  const d = await api("/api/thanks", {token: TOKEN});
+  if (d.ok){ total += 1; show("step-write"); } else { $("thanksBtn").disabled = false; }
+};
+
+$("body").oninput = () => {
+  const n = $("body").value.trim().length;
+  $("len").textContent = $("body").value.length;
+  $("writeBtn").disabled = n < 4;
+};
+$("chips").onclick = e => {
+  const c = e.target.closest(".chip"); if (!c) return;
+  mood = (mood === c.dataset.mood) ? null : c.dataset.mood;
+  document.querySelectorAll(".chip").forEach(x => x.classList.toggle("on", x.dataset.mood === mood));
+};
+$("writeBtn").onclick = async () => {
+  $("writeBtn").disabled = true; $("err").textContent = "";
+  const d = await api("/api/messages", {token: TOKEN, body: $("body").value, mood, author_token: ME});
+  if (d.ok){ store.set("ongi_author", d.author_token); show("step-done"); }
+  else { $("err").textContent = d.error; $("writeBtn").disabled = false; }
+};
+$("skipBtn").onclick = () => {
+  $("doneTitle").textContent = "고마워요가 전해졌어요";
+  $("doneSub").textContent = "언제든 이 QR로 다시 와서 응원을 남길 수 있어요.";
+  show("step-done");
+};
+// 복사 (학교 와이파이 http에서도 되게 옛날 방식도 같이)
+$("copyBtn").onclick = async () => {
+  const url = $("myUrl").value;
+  let ok = false;
+  try { await navigator.clipboard.writeText(url); ok = true; } catch(e) {}
+  if (!ok) { $("myUrl").select(); try { ok = document.execCommand("copy"); } catch(e) {} }
+  $("copyBtn").textContent = ok ? "복사됨" : "길게 눌러 복사";
+  setTimeout(() => $("copyBtn").textContent = "복사", 1800);
+};
+load();
+</script>
+</body>
+</html>
