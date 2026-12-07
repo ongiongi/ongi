@@ -5,6 +5,7 @@
   GET  /api/my/<code>            내 보관함 (받은 응원 + 보낸 응원)
 """
 import random
+import re
 import secrets
 
 from flask import Blueprint, jsonify, request
@@ -13,6 +14,11 @@ from server import db
 from server.api import BANNED, MAX_LEN, MOODS, author_label, err, short_date, valid_code
 
 bp = Blueprint("messages", __name__)
+
+
+def _same(text):
+    """비교용: 띄어쓰기 · 문장부호 · 이모티콘 빼고 글자만 (영어는 소문자)"""
+    return re.sub(r"[^0-9a-z가-힣ㄱ-ㅎㅏ-ㅣ]", "", text.lower())
 
 
 @bp.get("/api/messages/recommend")
@@ -56,6 +62,9 @@ def write():
             return err("스티커를 찾을 수 없어요", 404)
         if conn.execute("SELECT 1 FROM messages WHERE from_print_id = ?", (p["id"],)).fetchone():
             return err("이 스티커로는 이미 응원을 남겼어요", 409)
+        key = _same(body)
+        if any(_same(r["body"]) == key for r in conn.execute("SELECT body FROM messages")):
+            return err("똑같은 응원이 이미 있어요. 나만의 말로 바꿔줄래요?", 409)
         conn.execute(
             "INSERT INTO messages (body, mood, author_token, from_print_id) VALUES (?, ?, ?, ?)",
             (body, mood, author, p["id"]),
