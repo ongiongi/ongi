@@ -9,14 +9,14 @@
 부산소프트웨어마이스터고 네트워크 방과후 프로젝트 · 2026
 
 
-## 왜 만들었나요
+## 만든 이유
 
 기숙사 생활을 하는 우리 학교 학생들은 밤늦게까지 이어지는 프로젝트와 수행평가 속에서 자주 지치지만, 마음을 털어놓을 곳이 마땅치 않습니다.
 설문에서 학생의 50.3%가 스트레스를 느낀다고 답했지만, 스스로 해결한다는 응답은 17.0%에 그쳤습니다.
 그래서 **말하지 않아도** 지친 걸 알아채고 먼저 위로를 건네는 자판기를 만들었습니다.
 
 
-## 이렇게 동작해요
+## 동작 순서
 
 | 단계 | 하는 일 |
 |---|---|
@@ -138,15 +138,15 @@ python3 tests/test_niimbot.py   # 스티커 한 장 출력
 | 기능 | Method | Endpoint | 상태 |
 |---|---|---|---|
 | 측정 결과 저장 | POST | `/api/measurements` | 진행 중 |
-| 응원 추천 | GET | `/api/messages/recommend` | 예정 |
+| 응원 추천 | GET | `/api/messages/recommend` | 진행 중 |
 | 출력 기록 | POST | `/api/prints` | 예정 |
-| QR 고마워요 페이지 | GET | `/t/{token}` | 예정 |
-| 고마워요 전송 | POST | `/api/thanks` | 예정 |
-| 응원 작성 (릴레이) | POST | `/api/messages` | 예정 |
-| 응원 숨기기 (관리자) | PATCH | `/api/admin/messages/{id}` | 예정 |
-| 통계 | GET | `/api/stats/summary` | 예정 |
-| 실시간 대시보드 | WS | `/ws/live` | 예정 |
-| 오프라인 동기화 | POST | `/api/sync` | 예정 |
+| QR 고마워요 페이지 | GET | `/t/{token}` | 완료 |
+| 고마워요 전송 | POST | `/api/thanks` | 완료 |
+| 응원 작성 (릴레이) | POST | `/api/messages` | 완료 |
+| 응원 숨기기 (관리자) | PATCH | `/api/admin/messages/{id}` | 진행 중 |
+| 통계 | GET | `/api/stats/summary` | 완료 |
+| 실시간 대시보드 | WS | `/ws/live` | 완료 |
+| 오프라인 동기화 | POST | `/api/sync` | 완료 |
 
 
 ## 팀
